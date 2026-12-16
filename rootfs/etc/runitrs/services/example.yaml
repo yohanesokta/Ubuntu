@@ -1,0 +1,22 @@
+# Template service configuration for runit-rs.
+# Note: runitrsd intentionally skips files named example.yaml / example.yml.
+# Copy this file to <service-name>.yaml and customize it to enable a service.
+
+version: 1
+
+service:
+  name: myapp
+  startup: false
+
+process:
+  command: /bin/bash
+  args:
+    - -c
+    - "echo 'myapp started'; sleep infinity"
+  working_directory: /workspace
+  environment: []
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5

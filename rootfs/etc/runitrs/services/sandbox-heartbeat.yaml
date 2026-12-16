@@ -1,0 +1,19 @@
+version: 1
+
+service:
+  name: sandbox-heartbeat
+  startup: true
+
+process:
+  command: /bin/bash
+  args:
+    - -c
+    - "while true; do echo \"[$(date -Iseconds)] sandbox-heartbeat alive (pid=$$)\"; sleep 10; done"
+  working_directory: /workspace
+  environment:
+    - SANDBOX_ENV=ubuntu-sandbox
+
+restart:
+  policy: on-failure
+  delay: 3s
+  max_retries: 5
