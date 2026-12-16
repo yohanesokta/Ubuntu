@@ -9,8 +9,8 @@ RUN apk add --no-cache build-base curl zlib-dev zlib-static \
     && ./configure --enable-static --disable-pam --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx \
     && make -j"$(nproc)" PROGRAMS="dropbear dropbearkey" STATIC=1 \
     && strip dropbear dropbearkey \
-    && install -m 0755 dropbear /usr/local/sbin/dropbear \
-    && install -m 0755 dropbearkey /usr/local/bin/dropbearkey
+    && install -Dm 0755 dropbear /usr/local/sbin/dropbear \
+    && install -Dm 0755 dropbearkey /usr/local/bin/dropbearkey
 
 FROM --platform=linux/amd64 ubuntu:24.04
 
