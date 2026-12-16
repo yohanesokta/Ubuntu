@@ -19,7 +19,7 @@ if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
 fi
 
 if [ -n "${SSH_PASSWORD:-}" ]; then
-    echo "root:${SSH_PASSWORD}" | chpasswd
+    echo "root:${SSH_PASSWORD}" | chpasswd -c SHA512
 fi
 
 exec /usr/sbin/dropbear -F -E -p 22 \

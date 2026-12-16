@@ -1,4 +1,17 @@
 # syntax=docker/dockerfile:1
+FROM --platform=linux/amd64 alpine:3.21 AS dropbear-builder
+
+ARG DROPBEAR_VERSION=2024.86
+RUN apk add --no-cache build-base curl zlib-dev zlib-static \
+    && curl -fsSL "https://matt.ucc.asn.au/dropbear/releases/dropbear-${DROPBEAR_VERSION}.tar.bz2" -o /tmp/dropbear.tar.bz2 \
+    && tar -xjf /tmp/dropbear.tar.bz2 -C /tmp \
+    && cd "/tmp/dropbear-${DROPBEAR_VERSION}" \
+    && ./configure --enable-static --disable-pam --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx \
+    && make -j"$(nproc)" PROGRAMS="dropbear dropbearkey" STATIC=1 \
+    && strip dropbear dropbearkey \
+    && install -m 0755 dropbear /usr/local/sbin/dropbear \
+    && install -m 0755 dropbearkey /usr/local/bin/dropbearkey
+
 FROM --platform=linux/amd64 ubuntu:24.04
 
 ARG RUNITRS_VERSION=v0.1.0
@@ -12,7 +25,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 SHELL ["/bin/bash", "-c"]
 
-# Install base utilities and Dropbear SSH server (proot/sandbox compatible, no chroot)
+# Install base utilities without systemd or other init systems
 RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     ca-certificates \
     curl \
@@ -22,13 +35,16 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     iputils-ping \
     nano \
     tzdata \
-    dropbear-bin \
     && ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
-    && mkdir -p /etc/dropbear \
-    && dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key \
-    && dropbearkey -t rsa -s 2048 -f /etc/dropbear/dropbear_rsa_host_key \
     && rm -rf /var/lib/apt/lists/*
+
+# Install static dropbear (zero glibc/ld.so dependency for proot compatibility)
+COPY --from=dropbear-builder /usr/local/sbin/dropbear /usr/sbin/dropbear
+COPY --from=dropbear-builder /usr/local/bin/dropbearkey /usr/bin/dropbearkey
+RUN mkdir -p /etc/dropbear \
+    && dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key \
+    && dropbearkey -t rsa -s 2048 -f /etc/dropbear/dropbear_rsa_host_key
 
 # Download and verify official runit-rs release binary from GitHub Releases
 RUN set -euo pipefail; \
