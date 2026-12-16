@@ -12,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 SHELL ["/bin/bash", "-c"]
 
-# Install base utilities and OpenSSH server without systemd or other init systems
+# Install base utilities and Dropbear SSH server (proot/sandbox compatible, no chroot)
 RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     ca-certificates \
     curl \
@@ -22,11 +22,12 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     iputils-ping \
     nano \
     tzdata \
-    openssh-server \
+    dropbear-bin \
     && ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
-    && mkdir -p /run/sshd \
-    && ssh-keygen -A \
+    && mkdir -p /etc/dropbear \
+    && dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key \
+    && dropbearkey -t rsa -s 2048 -f /etc/dropbear/dropbear_rsa_host_key \
     && rm -rf /var/lib/apt/lists/*
 
 # Download and verify official runit-rs release binary from GitHub Releases

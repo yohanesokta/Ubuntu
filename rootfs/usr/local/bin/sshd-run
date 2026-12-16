@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p /run/sshd
-chmod 0755 /run/sshd
+mkdir -p /etc/dropbear
 
-if ! ls /etc/ssh/ssh_host_*_key >/dev/null 2>&1; then
-    ssh-keygen -A
+if [ ! -f /etc/dropbear/dropbear_ed25519_host_key ]; then
+    dropbearkey -t ed25519 -f /etc/dropbear/dropbear_ed25519_host_key
+fi
+
+if [ ! -f /etc/dropbear/dropbear_rsa_host_key ]; then
+    dropbearkey -t rsa -s 2048 -f /etc/dropbear/dropbear_rsa_host_key
 fi
 
 if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
@@ -19,4 +22,6 @@ if [ -n "${SSH_PASSWORD:-}" ]; then
     echo "root:${SSH_PASSWORD}" | chpasswd
 fi
 
-exec /usr/sbin/sshd -D -e
+exec /usr/sbin/dropbear -F -E -p 22 \
+    -r /etc/dropbear/dropbear_ed25519_host_key \
+    -r /etc/dropbear/dropbear_rsa_host_key

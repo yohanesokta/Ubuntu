@@ -10,9 +10,9 @@ Custom Ubuntu 24.04 (`linux/amd64`) sandbox container image using [`runit-rs`](h
 - **Service Definitions**: `/etc/runitrs/services/*.yaml` (hardcoded `SERVICE_PATH` in `runit-rs` `v0.1.0`).
 - **Logs**: `/var/log/runitrs/process_<service>.log`.
 - **Workspace**: `/workspace` (default `WORKDIR`).
-- **SSH**: `openssh-server` managed by `runit-rs` (`sshd.yaml`), listening on port `22` (`EXPOSE 22`).
+- **SSH**: `dropbear` (`dropbear-bin`) managed by `runit-rs` (`sshd.yaml`), listening on port `22` (`EXPOSE 22`). Compatible with unprivileged/proot environments (no `chroot` required).
 - **Timezone**: `Asia/Jakarta` (`TZ=Asia/Jakarta`).
-- **Included Utilities**: `ca-certificates`, `curl`, `wget`, `procps`, `iproute2`, `iputils-ping`, `nano`, `tzdata`, `openssh-server`.
+- **Included Utilities**: `ca-certificates`, `curl`, `wget`, `procps`, `iproute2`, `iputils-ping`, `nano`, `tzdata`, `dropbear-bin`.
 
 ## Project Structure
 
