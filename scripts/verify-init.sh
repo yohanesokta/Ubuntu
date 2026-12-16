@@ -56,7 +56,13 @@ sleep 1
 "${RUNTIME}" exec "${CONTAINER_NAME}" runitrs status sandbox-heartbeat
 echo ""
 
-echo "7. Checking timezone and workspace..."
+echo "7. Checking sshd service and port 22..."
+"${RUNTIME}" exec "${CONTAINER_NAME}" runitrs status sshd
+"${RUNTIME}" exec "${CONTAINER_NAME}" ss -tlnp | grep -E ':22\b'
+echo "   PASS: sshd is listening on port 22"
+echo ""
+
+echo "8. Checking timezone and workspace..."
 "${RUNTIME}" exec "${CONTAINER_NAME}" bash -c 'echo "TZ=$TZ ($(date))"; test -d /workspace && echo "/workspace exists"'
 echo ""
 

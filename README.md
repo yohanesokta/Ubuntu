@@ -10,8 +10,9 @@ Custom Ubuntu 24.04 (`linux/amd64`) sandbox container image using [`runit-rs`](h
 - **Service Definitions**: `/etc/runitrs/services/*.yaml` (hardcoded `SERVICE_PATH` in `runit-rs` `v0.1.0`).
 - **Logs**: `/var/log/runitrs/process_<service>.log`.
 - **Workspace**: `/workspace` (default `WORKDIR`).
+- **SSH**: `openssh-server` managed by `runit-rs` (`sshd.yaml`), listening on port `22` (`EXPOSE 22`).
 - **Timezone**: `Asia/Jakarta` (`TZ=Asia/Jakarta`).
-- **Included Utilities**: `ca-certificates`, `curl`, `wget`, `procps`, `iproute2`, `iputils-ping`, `nano`, `tzdata`.
+- **Included Utilities**: `ca-certificates`, `curl`, `wget`, `procps`, `iproute2`, `iputils-ping`, `nano`, `tzdata`, `openssh-server`.
 
 ## Project Structure
 
@@ -49,11 +50,19 @@ The `Dockerfile` downloads `runitrs-v0.1.0-x86_64-unknown-linux-gnu.tar.gz` from
 
 ## Run & Verify
 
-Start the container:
+Start the container (with SSH port `22` published and optional `SSH_PASSWORD` / `SSH_PUBLIC_KEY`):
 
 ```bash
-podman run -d --name ubuntu-sandbox ubuntu-sandbox:latest
+podman run -d --name ubuntu-sandbox -p 2222:22 -e SSH_PASSWORD=changeme ubuntu-sandbox:latest
 ```
+
+### SSH Access & Altare Configuration
+
+- **Exposed Port**: `22` (isi `22` pada field *"The port the app listens on"* di Altare).
+- **Persistent Path**: `/workspace` (isi `/workspace` pada field *"Kept when the image is redeployed"* di Altare).
+- **Environment Variables**:
+  - `SSH_PASSWORD`: mengatur password user `root` saat `sshd` mulai.
+  - `SSH_PUBLIC_KEY`: menambahkan public key ke `/root/.ssh/authorized_keys` saat `sshd` mulai.
 
 Run the verification script:
 

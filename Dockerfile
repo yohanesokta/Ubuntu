@@ -12,7 +12,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 SHELL ["/bin/bash", "-c"]
 
-# Install base utilities without systemd or other init systems
+# Install base utilities and OpenSSH server without systemd or other init systems
 RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
     ca-certificates \
     curl \
@@ -22,8 +22,11 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     iputils-ping \
     nano \
     tzdata \
+    openssh-server \
     && ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
+    && mkdir -p /run/sshd \
+    && ssh-keygen -A \
     && rm -rf /var/lib/apt/lists/*
 
 # Download and verify official runit-rs release binary from GitHub Releases
@@ -45,7 +48,10 @@ RUN mkdir -p /etc/runitrs/services /var/log/runitrs /workspace
 
 # Copy rootfs configuration and example services
 COPY rootfs/ /
+RUN chmod +x /usr/local/bin/sshd-run
 
 WORKDIR /workspace
+
+EXPOSE 22
 
 ENTRYPOINT ["/sbin/init"]
