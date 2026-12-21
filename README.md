@@ -1,4 +1,4 @@
-# VIYOs  /vi-yo-os/
+# GODEKos  /godek-os/
 
 Image container Ubuntu 24.04 (amd64) buat sandbox. Di sini tidak ada systemd. Yang jadi PID 1 dan mengurus service adalah [runit-rs](https://github.com/yohanesokta/runit-rs) versi 0.1.0.
 

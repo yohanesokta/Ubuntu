@@ -102,10 +102,9 @@ RUN set -euo pipefail; \
     ln -sf /usr/local/sbin/runitrsd /sbin/init; \
     rm -rf "${TMP_DIR}"
 
-# Create required directories for runit-rs and user workspace
+RUN ln -sf /usr/local/bin/runitrs /usr/bin/runitrs
 RUN mkdir -p /etc/runitrs/services /var/log/runitrs /workspace
 
-# Copy rootfs configuration and example services
 COPY rootfs/ /
 RUN chmod +x /usr/local/bin/sshd-run
 
