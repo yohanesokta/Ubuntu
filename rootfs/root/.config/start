@@ -1,0 +1,4 @@
+clear
+echo
+figlet -f block "VIYOs" | lolcat -t
+echo 

@@ -1,76 +1,45 @@
-# ubuntu-sandbox
+# Ubuntu-sandbox
 
-Custom Ubuntu 24.04 (`linux/amd64`) sandbox container image using [`runit-rs`](https://github.com/yohanesokta/runit-rs) (`v0.1.0`) as PID 1 (`/sbin/init`) and primary service manager.
+Image container Ubuntu 24.04 (amd64) buat sandbox. Di sini tidak ada systemd. Yang jadi PID 1 dan mengurus service adalah [runit-rs](https://github.com/yohanesokta/runit-rs) versi 0.1.0.
 
-## Architecture
-
-- **Base OS**: `ubuntu:24.04` (`linux/amd64`), no `systemd` or other init/service managers installed.
-- **PID 1**: `/sbin/init` -> `/usr/local/sbin/runitrsd` (also symlinked at `/usr/local/sbin/runit-rs`).
-- **CLI**: `/usr/local/bin/runitrs` (communicates with `runitrsd` over `/dev/shm/runitrs.sock`).
-- **Service Definitions**: `/etc/runitrs/services/*.yaml` (hardcoded `SERVICE_PATH` in `runit-rs` `v0.1.0`).
-- **Logs**: `/var/log/runitrs/process_<service>.log`.
-- **Workspace**: `/workspace` (default `WORKDIR`).
-- **SSH**: `dropbear` (`dropbear-bin`) managed by `runit-rs` (`sshd.yaml`), listening on port `22` (`EXPOSE 22`). Compatible with unprivileged/proot environments (no `chroot` required).
-- **Timezone**: `Asia/Jakarta` (`TZ=Asia/Jakarta`).
-- **Included Utilities**: `ca-certificates`, `curl`, `wget`, `procps`, `iproute2`, `iputils-ping`, `nano`, `tzdata`, `dropbear-bin`.
-
-## Project Structure
-
-```text
-.
-├── Dockerfile
-├── .dockerignore
-├── README.md
-├── rootfs/
-│   ├── etc/
-│   │   └── runitrs/
-│   │       └── services/
-│   │           ├── example.yaml            # Template (skipped by runitrsd)
-│   │           └── sandbox-heartbeat.yaml  # Startup verification service
-│   └── workspace/
-└── scripts/
-    └── verify-init.sh
-```
+Isinya sudah termasuk SSH (pakai dropbear, port 22) dan beberapa tool dasar: ca-certificates, curl, wget, procps, iproute2, ping, nano, dan tzdata. Timezone-nya Asia/Jakarta, dan folder kerja default-nya `/workspace`.
 
 ## Build
-
-Using Podman:
 
 ```bash
 podman build --platform linux/amd64 -t ubuntu-sandbox:latest .
 ```
 
-Using Docker:
+Kalau pakai Docker, tinggal ganti `podman` jadi `docker`.
 
-```bash
-docker build --platform linux/amd64 -t ubuntu-sandbox:latest .
-```
 
-The `Dockerfile` downloads `runitrs-v0.1.0-x86_64-unknown-linux-gnu.tar.gz` from official GitHub Releases and verifies its SHA256 checksum (`64db4658b51fef219360cd39f62e553a8180238a466d308510c3fa94e9d8b17d`).
-
-## Run & Verify
-
-Start the container (with SSH port `22` published and optional `SSH_PASSWORD` / `SSH_PUBLIC_KEY`):
+## Menjalankan
 
 ```bash
 podman run -d --name ubuntu-sandbox -p 2222:22 -e SSH_PASSWORD=changeme ubuntu-sandbox:latest
 ```
 
-### SSH Access & Altare Configuration
+Ganti `changeme` dengan password kamu sendiri. Ada dua environment variable yang bisa dipakai, dua-duanya opsional:
 
-- **Exposed Port**: `22` (isi `22` pada field *"The port the app listens on"* di Altare).
-- **Persistent Path**: `/workspace` (isi `/workspace` pada field *"Kept when the image is redeployed"* di Altare).
-- **Environment Variables**:
-  - `SSH_PASSWORD`: mengatur password user `root` saat `sshd` mulai.
-  - `SSH_PUBLIC_KEY`: menambahkan public key ke `/root/.ssh/authorized_keys` saat `sshd` mulai.
+- `SSH_PASSWORD` untuk mengatur password root.
+- `SSH_PUBLIC_KEY` untuk menambahkan public key ke `/root/.ssh/authorized_keys`.
 
-Run the verification script:
+Keduanya diterapkan saat service SSH mulai. SSH di sini tidak butuh `chroot`, jadi tetap bisa jalan di lingkungan unprivileged atau proot.
+
+Kalau deploy di Altare, isi seperti ini:
+
+- "The port the app listens on": `22`
+- "Kept when the image is redeployed": `/workspace`
+
+## Cek apakah sudah jalan
+
+Cara paling gampang, jalankan script verifikasinya:
 
 ```bash
 ./scripts/verify-init.sh ubuntu-sandbox
 ```
 
-Manual checks:
+Atau cek manual:
 
 ```bash
 podman exec ubuntu-sandbox ps -p 1 -o pid,comm,args
@@ -78,26 +47,25 @@ podman exec ubuntu-sandbox runitrs list
 podman exec ubuntu-sandbox runitrs status sandbox-heartbeat
 ```
 
-## Service Management
+## Mengelola service
 
-`runit-rs` (`v0.1.0`) supports the following CLI commands:
+```bash
+runitrs list            
+runitrs status <nama>   
+runitrs start <nama>
+runitrs stop <nama>     
+```
 
-- `runitrs list` — list all configured and active services.
-- `runitrs status <name>` — show service state, PID, uptime, retries, and recent log lines.
-- `runitrs start <name>` — start a service.
-- `runitrs stop <name>` — stop a running service (sends `SIGTERM` to process group, then `SIGKILL` after 5s).
-- Restarting a service is done by running `runitrs stop <name>` followed by `runitrs start <name>`.
+Belum ada perintah restart, jadi jalankan `stop` lalu `start`.
 
-### Service YAML Format
-
-Place `.yaml` or `.yml` files in `/etc/runitrs/services/`. Note that `runitrsd` intentionally skips files named `example.yaml` / `example.yml`.
+Untuk menambah service, taruh file `.yaml` atau `.yml` di `/etc/runitrs/services/`. File bernama `example.yaml` atau `example.yml` sengaja dilewati, karena itu cuma template.
 
 ```yaml
 version: 1
 
 service:
   name: my-service
-  startup: true
+  startup: true        
 
 process:
   command: /bin/bash
@@ -114,15 +82,37 @@ restart:
   max_retries: 5
 ```
 
-## `runit-rs` `v0.1.0` PID 1 & Lifecycle Notes
+Catatan: bagian `restart` belum berfungsi otomatis di v0.1.0 (lihat di bawah).
 
-Based on inspection of `runit-rs` `v0.1.0` (`src/bin/runitrsd.rs`, `src/process/unixsock.rs`, `src/process/manager.rs`) and container testing:
+## Keterbatasan runit-rs 0.1.0
 
-- **Supported**:
-  - Runs in the foreground as PID 1 (`/sbin/init` -> `/usr/local/sbin/runitrsd`), keeping the container alive.
-  - Auto-starts services with `startup: true` on boot.
-  - Manages service `start`, `stop` (`SIGTERM` -> `SIGKILL` to process group `-pid`), `status`, and `list` over `/dev/shm/runitrs.sock`.
-- **Not yet supported in `v0.1.0`**:
-  - **SIGTERM / SIGINT handling in PID 1**: `runitrsd` does not register a `SIGTERM` or `SIGINT` handler. Sending `SIGTERM` via `podman stop` / `docker stop` results in the runtime waiting for its stop timeout and falling back to `SIGKILL` (exit code `137`) rather than performing a graceful shutdown of child services.
-  - **Zombie process reaping (`SIGCHLD`)**: `runitrsd` does not run a `SIGCHLD` / `waitpid(-1, WNOHANG)` reaper loop for orphaned processes reparented to PID 1.
-  - **Background auto-restart supervision**: Although `ProcessManager::tick()` implements restart policy logic in `manager.rs`, `runitrsd` (`unixsock.rs`) does not spawn a periodic `tick()` loop, so crashed services are not automatically restarted by the daemon in `v0.1.0`.
+Ini hasil dari membaca source code-nya dan mencoba langsung di container.
+
+- `podman stop` atau `docker stop` tidak mematikan service dengan rapi. PID 1 tidak menangani SIGTERM/SIGINT, jadi runtime menunggu sampai timeout lalu memaksa mati dengan SIGKILL (exit code 137).
+- Proses zombie tidak dibersihkan.
+- Service yang crash tidak di-restart otomatis. Logika restart-nya sudah ada di kode, tapi belum pernah dipanggil oleh daemon.
+
+## Info tambahan
+
+Susunan file di repo:
+
+```text
+Dockerfile
+.dockerignore
+README.md
+rootfs/
+  etc/runitrs/services/
+    example.yaml             # template
+    sandbox-heartbeat.yaml   # untuk verifikasi saat startup
+  workspace/
+scripts/
+  verify-init.sh
+```
+
+Lokasi penting di dalam container:
+
+- Daemon: `/usr/local/sbin/runitrsd` (`/sbin/init` mengarah ke sini, ada juga symlink `/usr/local/sbin/runit-rs`)
+- CLI: `/usr/local/bin/runitrs`
+- Socket: `/dev/shm/runitrs.sock`
+- Log: `/var/log/runitrs/process_<service>.log`
+- Folder service: `/etc/runitrs/services/` (sudah di-hardcode di v0.1.0)
