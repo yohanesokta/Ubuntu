@@ -16,7 +16,7 @@ FROM --platform=linux/amd64 ubuntu:24.04
 
 ARG RUNITRS_VERSION=v1.0.1
 ARG RUNITRS_TARGET=x86_64-unknown-linux-gnu
-ARG RUNITRS_SHA256=64db4658b51fef219360cd39f62e553a8180238a466d308510c3fa94e9d8b17d
+ARG RUNITRS_SHA256=7df1d11680b307493489cef868af89627e23a634e4f0a370278b375dd6d51728
 
 ENV DEBIAN_FRONTEND=noninteractive \
     TZ=Asia/Jakarta \
@@ -45,39 +45,39 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
 RUN dpkg-divert --add --rename --divert /usr/lib/os-release.ubuntu /usr/lib/os-release
 
 COPY <<"EOF" /usr/lib/os-release
-PRETTY_NAME="ViyOS 1.0"
-NAME="ViyOS"
+PRETTY_NAME="GodekOs 1.0"
+NAME="GodekOs"
 VERSION_ID="24.04"
 VERSION="1.0 (noble)"
 VERSION_CODENAME=noble
-ID=viyos
+ID=GodekOs
 ID_LIKE="ubuntu debian"
 UBUNTU_CODENAME=noble
 HOME_URL="https://example.com/"
 EOF
 
 COPY <<"EOF" /etc/lsb-release
-DISTRIB_ID=ViyOS
+DISTRIB_ID=GodekOs
 DISTRIB_RELEASE=1.0
 DISTRIB_CODENAME=noble
-DISTRIB_DESCRIPTION="ViyOS 1.0"
+DISTRIB_DESCRIPTION="GodekOs 1.0"
 EOF
 
-COPY <<"EOF" /etc/profile.d/00-viyos.sh
+COPY <<"EOF" /etc/profile.d/00-GodekOs.sh
 case $- in
   *i*)
     if [ -t 1 ]; then
       clear
       echo
-      figlet -f block "VIYOs" | /usr/games/lolcat -t
+      figlet -f block "GodekOs" | /usr/games/lolcat -t
       echo
     fi
     ;;
 esac
 EOF
 
-RUN echo "ViyOS 1.0 \n \l" > /etc/issue \
-    && echo "ViyOS 1.0" > /etc/issue.net \
+RUN echo "GodekOs 1.0 \n \l" > /etc/issue \
+    && echo "GodekOs 1.0" > /etc/issue.net \
     && rm -f /etc/legal /etc/update-motd.d/* \
     && : > /etc/motd
 

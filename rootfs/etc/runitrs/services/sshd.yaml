@@ -3,7 +3,7 @@ version: 1
 service:
   name: sshd
   startup: true
-
+  after:
 process:
   command: /usr/local/bin/sshd-run
   args: []
