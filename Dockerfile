@@ -14,7 +14,7 @@ RUN apk add --no-cache build-base curl zlib-dev zlib-static \
 
 FROM --platform=linux/amd64 ubuntu:24.04
 
-ARG RUNITRS_VERSION=v0.1.0
+ARG RUNITRS_VERSION=v1.0.1
 ARG RUNITRS_TARGET=x86_64-unknown-linux-gnu
 ARG RUNITRS_SHA256=64db4658b51fef219360cd39f62e553a8180238a466d308510c3fa94e9d8b17d
 
@@ -35,9 +35,51 @@ RUN apt-get -o Acquire::Retries=3 update && apt-get -o Acquire::Retries=3 instal
     iputils-ping \
     nano \
     tzdata \
+    figlet \
+    lolcat \
     && ln -snf "/usr/share/zoneinfo/${TZ}" /etc/localtime \
     && echo "${TZ}" > /etc/timezone \
     && rm -rf /var/lib/apt/lists/*
+
+
+RUN dpkg-divert --add --rename --divert /usr/lib/os-release.ubuntu /usr/lib/os-release
+
+COPY <<"EOF" /usr/lib/os-release
+PRETTY_NAME="ViyOS 1.0"
+NAME="ViyOS"
+VERSION_ID="24.04"
+VERSION="1.0 (noble)"
+VERSION_CODENAME=noble
+ID=viyos
+ID_LIKE="ubuntu debian"
+UBUNTU_CODENAME=noble
+HOME_URL="https://example.com/"
+EOF
+
+COPY <<"EOF" /etc/lsb-release
+DISTRIB_ID=ViyOS
+DISTRIB_RELEASE=1.0
+DISTRIB_CODENAME=noble
+DISTRIB_DESCRIPTION="ViyOS 1.0"
+EOF
+
+COPY <<"EOF" /etc/profile.d/00-viyos.sh
+case $- in
+  *i*)
+    if [ -t 1 ]; then
+      clear
+      echo
+      figlet -f block "VIYOs" | /usr/games/lolcat -t
+      echo
+    fi
+    ;;
+esac
+EOF
+
+RUN echo "ViyOS 1.0 \n \l" > /etc/issue \
+    && echo "ViyOS 1.0" > /etc/issue.net \
+    && rm -f /etc/legal /etc/update-motd.d/* \
+    && : > /etc/motd
 
 # Install static dropbear (zero glibc/ld.so dependency for proot compatibility)
 COPY --from=dropbear-builder /usr/local/sbin/dropbear /usr/sbin/dropbear
